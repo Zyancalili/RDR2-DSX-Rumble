@@ -249,6 +249,7 @@ static MenuItem g_items[] = {
     {"Menu clicks",            "Menu",    "ButtonRumble",       1, 1},
     {"Mute when alt-tabbed",   "General", "MuteWhenUnfocused",  1, 1},
     {"Check for updates",      "General", "CheckForUpdates",    1, 1},
+    {"Startup notice",         "General", "StartupNotice",      1, 1},
     {"Pause game in this menu","General", "MenuPausesGame",     1, 1},
     {"Advanced settings",      nullptr,   nullptr,              3},
     {"Test rumble",            nullptr,   nullptr,              3},
@@ -721,6 +722,7 @@ static void UpdateNotice(float dt) {
         if (g_updState.load() == 0) { wait += dt; if (wait < 8.f) return; }   // give the check a few seconds
         int player = Nat<int>(N::PLAYER_ID);
         if (!Nat<int>(N::IS_PLAYER_CONTROL_ON, player) || Nat<int>(N::IS_PAUSE_MENU_ACTIVE)) return;
+        if (IniI("General", "StartupNotice", 1) == 0) { t = 9.f; return; }   // switched off: no card this game start
         t = 0.f; UI::UpdateScreen();
     }
     t += dt;
