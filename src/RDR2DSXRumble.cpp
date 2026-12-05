@@ -72,11 +72,11 @@ static fnNativePush64     shPush;
 static fnNativeCall       shCall;
 static HMODULE            g_module;
 // Versions: 1.6 -> 1.7 for a new version, 1.6 -> 1.6.1 -> 1.6.2 for bug fixes and small features
-#define MOD_VERSION "v1.8.3"
-#define MOD_VERSION_W L"1.8.3"
+#define MOD_VERSION "v1.8.4"
+#define MOD_VERSION_W L"1.8.4"
 #define MOD_VER_MAJOR 1
 #define MOD_VER_MINOR 8
-#define MOD_VER_PATCH 3
+#define MOD_VER_PATCH 4
 // DualSense Native edition (branch dualsense-native): always without DSX, own update channel (version_native.txt)
 #define DUALSENSE_NATIVE 1
 // Update check: the tag of the latest GitHub release (tags look like v1.6 / v1.6.1).
@@ -197,6 +197,9 @@ namespace N {
     constexpr uint64_t IS_LOADING_SCREEN_VISIBLE     = 0xB54ADBE65D528FCB;
     // checked against alloc8or's rdr3-nativedb-data (natives.json)
     constexpr uint64_t IS_PED_RUNNING_TASK_ITEM_INTERACTION = 0xEC7E480FF8BD0BED;   // eating, drinking, tonics
+    constexpr uint64_t IS_PED_WALKING                = 0xDE4C184B2B9B071A;
+    constexpr uint64_t IS_PED_RUNNING                = 0xC5286FFC176F28A2;
+    constexpr uint64_t IS_PED_SPRINTING              = 0x57E457CD2C0FC168;
     constexpr uint64_t GET_ITEM_INTERACTION_STATE    = 0x6AA3DCA2C6F5EB6D;
     constexpr uint64_t GET_LOOTING_PICKUP_TARGET_ENTITY = 0x14169FA823679E41;
     constexpr uint64_t GET_MAP_ZONE_AT_COORDS        = 0x43AD8FC02B429D33;   // (x, y, z, type) -> zone hash
@@ -1347,8 +1350,13 @@ static void HorseRumble(float speed, float dt) {
 }
 
 // Footsteps switched on for this pace? (F11 > Footsteps dropdown)
-// shortcut: pace from speed (walk < 2.5 m/s, run < 5, sprint above); use IS_PED_SPRINTING if the edges feel off.
+// The game's own walking / running / sprinting state decides: speed alone put a fast run under "sprinting".
+// Speed (walk < 2.5 m/s, run < 5, sprint above) is only the fallback when the game reports none of the three.
 static bool FootPaceOn(float speed) {
+    int pace = Nat<int>(N::IS_PED_SPRINTING, S.ped) ? 3 : Nat<int>(N::IS_PED_RUNNING, S.ped) ? 2 : Nat<int>(N::IS_PED_WALKING, S.ped) ? 1 : 0;
+    static int last = -1;
+    if (cfg.debug && pace != last) { last = pace; Log("pace: %s at %.1f m/s", pace == 3 ? "sprinting" : pace == 2 ? "running" : pace == 1 ? "walking" : "unknown (speed decides)", speed); }
+    if (pace) return pace == 3 ? cfg.footSprint : pace == 2 ? cfg.footRun : cfg.footWalk;
     return speed < 2.5f ? cfg.footWalk : speed < 5.f ? cfg.footRun : cfg.footSprint;
 }
 
